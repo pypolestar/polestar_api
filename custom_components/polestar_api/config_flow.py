@@ -12,6 +12,7 @@ from pypolestar.exceptions import (
     PolestarApiException,
     PolestarAuthException,
     PolestarAuthFailedException,
+    PolestarAuthMfaRequired,
 )
 
 from .const import CONF_VIN, DOMAIN
@@ -50,6 +51,10 @@ class FlowHandler(config_entries.ConfigFlow):
             except VinNotFoundException as exc:
                 _LOGGER.error(exc)
                 _errors["base"] = "vin_not_found"
+            # must precede the auth handler: it subclasses PolestarAuthFailedException
+            except PolestarAuthMfaRequired as exc:
+                _LOGGER.warning(exc)
+                _errors["base"] = "mfa_required"
             except (PolestarAuthException, PolestarAuthFailedException) as exc:
                 _LOGGER.warning(exc)
                 _errors["base"] = "auth_failed"

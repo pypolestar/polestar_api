@@ -3,6 +3,7 @@
     "error": {
       "api": "Error connecting to Polestar API.",
       "auth_failed": "Invalid username/password.",
+      "mfa_required": "Your Polestar ID requires an extra login step (e.g. a one-time code), which is not supported. Disable it for your account and try again.",
       "no_cars_found": "No cars found for your Polestar ID.",
       "vin_not_found": "Specified VIN not found for your Polestar ID."
     },

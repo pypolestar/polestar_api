@@ -5,13 +5,14 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 
+import httpx
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME, Platform
-from homeassistant.exceptions import ConfigEntryError
+from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
 from homeassistant.helpers.device_registry import DeviceEntry
 from homeassistant.helpers.httpx_client import create_async_httpx_client
 from homeassistant.loader import async_get_loaded_integration
 from pypolestar import PolestarApi
-from pypolestar.exceptions import PolestarAuthException
+from pypolestar.exceptions import PolestarAuthException, PolestarAuthUnavailable
 
 from .const import CONF_VIN
 from .coordinator import PolestarCoordinator
@@ -45,6 +46,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: PolestarConfigEntry) -> 
 
     try:
         await api_client.async_init()
+    except (httpx.TransportError, PolestarAuthUnavailable) as exc:
+        # Network or Polestar ID unavailable (e.g. at boot): let Home Assistant retry
+        raise ConfigEntryNotReady from exc
     except PolestarAuthException as exc:
         raise ConfigEntryError from exc
 

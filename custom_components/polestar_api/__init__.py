@@ -6,6 +6,7 @@ import logging
 from typing import TYPE_CHECKING
 
 import httpx
+from gql.transport.exceptions import TransportError as GqlTransportError
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME, Platform
 from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
 from homeassistant.helpers.device_registry import DeviceEntry
@@ -46,10 +47,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: PolestarConfigEntry) -> 
 
     try:
         await api_client.async_init()
-    except (httpx.TransportError, PolestarAuthUnavailable) as exc:
+    except (httpx.TransportError, GqlTransportError, PolestarAuthUnavailable) as exc:
         # Network or Polestar ID unavailable (e.g. at boot): let Home Assistant retry
         raise ConfigEntryNotReady from exc
     except PolestarAuthException as exc:
+        # Login wraps network errors in PolestarAuthException: retry those too
+        if isinstance(exc.__cause__, httpx.TransportError):
+            raise ConfigEntryNotReady from exc
         raise ConfigEntryError from exc
 
     available_vins = api_client.get_available_vins()

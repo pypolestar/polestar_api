@@ -6,7 +6,10 @@ import logging
 from typing import TYPE_CHECKING
 
 import httpx
-from gql.transport.exceptions import TransportError as GqlTransportError
+from gql.transport.exceptions import (
+    TransportError as GqlTransportError,
+    TransportServerError,
+)
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME, Platform
 from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
 from homeassistant.helpers.device_registry import DeviceEntry
@@ -48,6 +51,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: PolestarConfigEntry) -> 
     try:
         await api_client.async_init()
     except (httpx.TransportError, GqlTransportError, PolestarAuthUnavailable) as exc:
+        # Permanent GraphQL HTTP rejection (e.g. 401): retrying will not help
+        if (
+            isinstance(exc, TransportServerError)
+            and exc.code is not None
+            and 400 <= exc.code < 500
+            and exc.code != 429
+        ):
+            raise ConfigEntryError from exc
         # Network or Polestar ID unavailable (e.g. at boot): let Home Assistant retry
         raise ConfigEntryNotReady from exc
     except PolestarAuthException as exc:

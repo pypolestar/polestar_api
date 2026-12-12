@@ -5,13 +5,18 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 
+import httpx
+from gql.transport.exceptions import (
+    TransportError as GqlTransportError,
+    TransportServerError,
+)
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME, Platform
-from homeassistant.exceptions import ConfigEntryError
+from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
 from homeassistant.helpers.device_registry import DeviceEntry
 from homeassistant.helpers.httpx_client import create_async_httpx_client
 from homeassistant.loader import async_get_loaded_integration
 from pypolestar import PolestarApi
-from pypolestar.exceptions import PolestarAuthException
+from pypolestar.exceptions import PolestarAuthException, PolestarAuthUnavailable
 
 from .const import CONF_VIN
 from .coordinator import PolestarCoordinator
@@ -45,7 +50,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: PolestarConfigEntry) -> 
 
     try:
         await api_client.async_init()
+    except (httpx.TransportError, GqlTransportError, PolestarAuthUnavailable) as exc:
+        status = (
+            exc.code
+            if isinstance(exc, TransportServerError)
+            else getattr(exc, "error_code", None)
+        )
+        # Permanent HTTP rejection (e.g. 401): retrying will not help
+        if status is not None and 400 <= status < 500 and status not in (408, 429):
+            raise ConfigEntryError from exc
+        # Network or Polestar ID unavailable (e.g. at boot): let Home Assistant retry
+        raise ConfigEntryNotReady from exc
     except PolestarAuthException as exc:
+        # Login wraps network errors in PolestarAuthException: retry those too
+        if isinstance(exc.__cause__, httpx.TransportError):
+            raise ConfigEntryNotReady from exc
         raise ConfigEntryError from exc
 
     available_vins = api_client.get_available_vins()

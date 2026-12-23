@@ -33,7 +33,7 @@ async def async_get_config_entry_diagnostics(
             "status": api.auth.get_status_code(),
         },
         "data_api": {
-            "endpoint": api.api_url,
+            "endpoint": api.api_url_private,
             "status": api.get_status_code(),
         },
     }

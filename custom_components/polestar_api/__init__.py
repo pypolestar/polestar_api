@@ -16,7 +16,11 @@ from homeassistant.helpers.device_registry import DeviceEntry
 from homeassistant.helpers.httpx_client import create_async_httpx_client
 from homeassistant.loader import async_get_loaded_integration
 from pypolestar import PolestarApi
-from pypolestar.exceptions import PolestarAuthException, PolestarAuthUnavailable
+from pypolestar.exceptions import (
+    PolestarAuthException,
+    PolestarAuthFailedException,
+    PolestarAuthUnavailable,
+)
 
 from .const import CONF_VIN
 from .coordinator import PolestarCoordinator
@@ -65,7 +69,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: PolestarConfigEntry) -> 
         # Login wraps network errors in PolestarAuthException: retry those too
         if isinstance(exc.__cause__, httpx.TransportError):
             raise ConfigEntryNotReady from exc
-        raise ConfigEntryError from exc
+        raise ConfigEntryError(str(exc)) from exc
+    # PolestarAuthFailedException (incl. PolestarAuthMfaRequired) is not a PolestarAuthException
+    except PolestarAuthFailedException as exc:
+        raise ConfigEntryError(str(exc)) from exc
 
     available_vins = api_client.get_available_vins()
 

@@ -75,7 +75,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: PolestarConfigEntry) -> 
 
     try:
         coordinators = await _async_setup_coordinators(hass, entry, api_client)
-    except Exception:
+        entry.runtime_data = PolestarData(
+            api_client=api_client,
+            coordinators=coordinators,
+            integration=async_get_loaded_integration(hass, entry.domain),
+        )
+        await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    except BaseException:  # also clean up when setup is cancelled
         idle_clients[entry.entry_id] = client_session
         await api_client.async_logout()
         # async_logout does not stop the reconnect tasks of the GraphQL sessions
@@ -84,13 +90,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: PolestarConfigEntry) -> 
                 await session.close()
         raise
 
-    entry.runtime_data = PolestarData(
-        api_client=api_client,
-        coordinators=coordinators,
-        integration=async_get_loaded_integration(hass, entry.domain),
-    )
-
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
 
     return True

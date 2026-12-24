@@ -104,6 +104,7 @@ ODOMETER_ENTITY_DESCRIPTIONS: Final[tuple[PolestarSensorDescription, ...]] = (
         suggested_display_precision=1,
         state_class=SensorStateClass.TOTAL_INCREASING,
         device_class=SensorDeviceClass.DISTANCE,
+        entity_registry_enabled_default=False,  # never populated by pypolestar
         data_source=PolestarEntityDataSource.ODOMETER,
         data_state_attribute="trip_meter_automatic_km",
     ),
@@ -114,6 +115,7 @@ ODOMETER_ENTITY_DESCRIPTIONS: Final[tuple[PolestarSensorDescription, ...]] = (
         suggested_display_precision=1,
         state_class=SensorStateClass.TOTAL_INCREASING,
         device_class=SensorDeviceClass.DISTANCE,
+        entity_registry_enabled_default=False,  # never populated by pypolestar
         data_source=PolestarEntityDataSource.ODOMETER,
         data_state_attribute="trip_meter_manual_km",
     ),
@@ -123,6 +125,7 @@ ODOMETER_ENTITY_DESCRIPTIONS: Final[tuple[PolestarSensorDescription, ...]] = (
         native_unit_of_measurement=UnitOfSpeed.KILOMETERS_PER_HOUR,
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.SPEED,
+        entity_registry_enabled_default=False,  # never populated by pypolestar
         data_source=PolestarEntityDataSource.ODOMETER,
         data_state_attribute="average_speed_km_per_hour",
     ),
@@ -232,7 +235,7 @@ BATTERY_ENTITY_DESCRIPTIONS: Final[tuple[PolestarSensorDescription, ...]] = (
         suggested_display_precision=1,
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.ENERGY_DISTANCE,
-        data_source=PolestarEntityDataSource.BATTERY,
+        data_source=PolestarEntityDataSource.GRPC_BATTERY,
         data_state_attribute="average_energy_consumption_kwh_per_100km",
     ),
     PolestarSensorDescription(
@@ -241,7 +244,7 @@ BATTERY_ENTITY_DESCRIPTIONS: Final[tuple[PolestarSensorDescription, ...]] = (
         native_unit_of_measurement=UnitOfTime.MINUTES,
         state_class=SensorStateClass.MEASUREMENT,
         device_class=None,
-        data_source=PolestarEntityDataSource.BATTERY,
+        data_source=PolestarEntityDataSource.GRPC_BATTERY,
         data_state_attribute="estimated_charging_time_minutes_to_target_distance",
     ),
     PolestarSensorDescription(
@@ -260,6 +263,15 @@ BATTERY_ENTITY_DESCRIPTIONS: Final[tuple[PolestarSensorDescription, ...]] = (
         entity_category=EntityCategory.DIAGNOSTIC,
         data_source=PolestarEntityDataSource.BATTERY,
         data_state_attribute="event_updated_timestamp",
+    ),
+    PolestarSensorDescription(
+        key="last_updated_grpc_battery_data",
+        icon="mdi:clock",
+        native_unit_of_measurement=None,
+        device_class=SensorDeviceClass.TIMESTAMP,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        data_source=PolestarEntityDataSource.GRPC_BATTERY,
+        data_state_attribute="timestamp",
     ),
 )
 
@@ -336,6 +348,14 @@ GRPC_TARGET_SOC_ENTITY_DESCRIPTIONS: Final[tuple[PolestarSensorDescription, ...]
         native_unit_of_measurement=None,
         data_source=PolestarEntityDataSource.GRPC_TARGET_SOC,
         data_state_attribute="charge_target_level_setting_type",
+    ),
+    PolestarSensorDescription(
+        key="pending_charging_target_level",
+        icon="mdi:battery-charging-100",
+        native_unit_of_measurement=PERCENTAGE,
+        suggested_display_precision=0,
+        data_source=PolestarEntityDataSource.GRPC_TARGET_SOC,
+        data_state_attribute="pending_battery_charge_target_level",
     ),
 )
 
